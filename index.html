@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>NoiseMap | Team Fearless</title>
+  <meta property="og:title" content="NoiseMap | Community Noise Monitoring &amp; Action Tracking">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <script>
+    // Apply the saved (or system) theme before the page paints, to avoid a flash.
+    try {
+      var t = localStorage.getItem("nm_theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = t;
+    } catch (e) { document.documentElement.dataset.theme = "light"; }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="side">
+    <a class="brand" href="#overview" aria-label="NoiseMap by Team Fearless, home">
+      <img class="brand-logo" src="assets/fearless-logo.png" alt="Team Fearless logo: an orange tiger with the words Fearless, Karke Dikhayenge" width="170" height="170">
+      <span class="brand-name"><strong>NoiseMap</strong><small>TEAM FEARLESS</small></span>
+    </a>
+
+    <p class="nav-label">WORKSPACE</p>
+    <nav id="nav" aria-label="Sections">
+      <a href="#overview" data-v="overview">Overview</a>
+      <a href="#live" data-v="live">Live Monitoring</a>
+      <a href="#locations" data-v="locations">Locations</a>
+      <a href="#alerts" data-v="alerts">Staffroom Alerts</a>
+      <a href="#devices" data-v="devices">Devices</a>
+      <a href="#history" data-v="history">Historical Data</a>
+      <a href="#tracker" data-v="tracker">Action Tracker</a>
+      <a href="#display" data-v="display">Display mode</a>
+      <a href="#about" data-v="about">About NoiseMap</a>
+    </nav>
+
+    <div class="side-foot">
+      <button id="theme" class="icon-btn" aria-label="Switch between light and dark theme">Dark mode</button>
+      <div class="auth">
+        <span id="auth-chip" class="chip">Public view</span>
+        <button id="signout" class="link" hidden>Sign out</button>
+      </div>
+      <p class="credit">Team Fearless · NRL Changemakers</p>
+    </div>
+  </aside>
+
+  <main>
+    <p id="error" class="banner banner-err" role="alert" hidden></p>
+    <p class="banner banner-warn" role="note">
+      <strong>Raw readings, not decibels.</strong> NoiseMap shows how sound activity changes. The sensor is
+      uncalibrated, so values cannot be compared with legal noise limits.
+    </p>
+
+    <!-- OVERVIEW -->
+    <section class="view" id="v-overview">
+      <div class="hero">
+        <div>
+          <span class="eyebrow">TEAM FEARLESS · NRL CHANGEMAKERS</span>
+          <h1>Noise, <span>made visible.</span></h1>
+          <p>Observe locally. Make change together.</p>
+        </div>
+        <svg class="waves" viewBox="0 0 220 80" aria-hidden="true" focusable="false">
+          <g fill="currentColor">
+            <rect x="4" y="30" width="8" height="20" rx="4"/><rect x="20" y="20" width="8" height="40" rx="4"/>
+            <rect x="36" y="8" width="8" height="64" rx="4"/><rect x="52" y="24" width="8" height="32" rx="4"/>
+            <rect x="68" y="14" width="8" height="52" rx="4"/><rect x="84" y="2" width="8" height="76" rx="4"/>
+            <rect x="100" y="18" width="8" height="44" rx="4"/><rect x="116" y="30" width="8" height="20" rx="4"/>
+            <rect x="132" y="12" width="8" height="56" rx="4"/><rect x="148" y="24" width="8" height="32" rx="4"/>
+            <rect x="164" y="6" width="8" height="68" rx="4"/><rect x="180" y="28" width="8" height="24" rx="4"/>
+            <rect x="196" y="34" width="8" height="12" rx="4"/>
+          </g>
+        </svg>
+      </div>
+
+      <article class="card now r-none" id="now" aria-live="polite">
+        <div class="gauge" id="now-num" role="img" aria-label="Current Activity Index: no data"></div>
+        <div>
+          <div class="now-title"><span id="now-room">Waiting for the first reading…</span> <span id="now-level" class="badge b-none">No data</span></div>
+          <p class="muted small" id="now-meta">Activity Index (0–100), live</p>
+          <div id="now-spark"></div>
+        </div>
+      </article>
+
+      <article class="card strip" id="strip">
+        <div><strong>Staffroom alerts</strong> <span class="muted" id="strip-text">Sign in as the team to see alerts.</span></div>
+        <a class="btn ghost" href="#alerts">Open alerts</a>
+      </article>
+
+      <div class="tiles">
+        <div class="tile"><span class="tile-n" id="o-locs">0</span><span class="tile-l">Active locations</span></div>
+        <div class="tile"><span class="tile-n" id="o-devs">0</span><span class="tile-l">Registered sensors</span></div>
+        <div class="tile"><span class="tile-n" id="o-on">0</span><span class="tile-l">Online sensors</span></div>
+      </div>
+      <div class="two">
+        <article class="card"><h2>Latest sensor readings</h2><div id="o-latest" class="stack"><p class="muted">Waiting for sensor data.</p></div></article>
+        <article class="card"><h2>Monitoring locations</h2><div id="o-rooms" class="stack"></div></article>
+      </div>
+    </section>
+
+    <!-- LIVE -->
+    <section class="view" id="v-live" hidden>
+      <h1>Live Monitoring</h1>
+      <div class="filters">
+        <label>Time range
+          <select id="l-range">
+            <option value="15">Last 15 minutes</option>
+            <option value="60">Last hour</option>
+            <option value="0">All loaded readings</option>
+          </select>
+        </label>
+        <label>Location <select id="l-loc"><option value="">All locations</option></select></label>
+        <span class="chip" id="l-heart">Heartbeat: waiting</span>
+      </div>
+      <article class="card"><h2>Sensor readings over time</h2>
+        <div class="chart-box"><canvas id="c-line" role="img" aria-label="Line chart of the Activity Index over time, with the Quiet, Low, Moderate and High bands shaded behind it"></canvas></div>
+        <p class="muted small">The shaded bands show the levels: Quiet below 20, Low 20 to 49, Moderate 50 to 74, High 75 and above.</p>
+      </article>
+      <div class="two">
+        <article class="card"><h2>Location comparison</h2>
+          <div class="chart-box short"><canvas id="c-bar" role="img" aria-label="Bar chart of average Activity Index by location"></canvas></div>
+        </article>
+        <article class="card"><h2>Latest sensor observations</h2><div id="l-list" class="stack"><p class="muted">No readings in this range.</p></div></article>
+      </div>
+    </section>
+
+    <!-- LOCATIONS -->
+    <section class="view" id="v-locations" hidden>
+      <h1>Locations</h1>
+      <article class="card"><h2>Interactive monitoring floorplan</h2>
+        <p class="muted small">A schematic, not to scale. A room pulses when it is at High. Rooms without a sensor show "No device".</p>
+        <div id="floor" class="floor"></div>
+      </article>
+    </section>
+
+    <!-- ALERTS (team) -->
+    <section class="view" id="v-alerts" hidden>
+      <h1>Staffroom Alerts</h1>
+      <div class="gate card" id="gate-alerts" hidden>
+        <h2>Team sign in</h2>
+        <p class="muted">Alerts are for the Team Fearless team. Enter the team passcode.</p>
+        <div class="row"><input id="pin-alerts" type="password" autocomplete="off" aria-label="Team passcode" placeholder="Team passcode"><button class="btn" id="unlock-alerts">Sign in</button></div>
+        <p class="msg" id="pinmsg-alerts" role="status"></p>
+      </div>
+      <div id="content-alerts" hidden>
+        <p class="muted">An alert is raised when the sensor reports sustained High activity for about 30 seconds. It does not send SMS or WhatsApp messages.</p>
+        <p class="msg" id="err-alerts" role="alert"></p>
+        <article class="card"><h2>Alert records</h2><div id="alerts-box" class="table-wrap"></div></article>
+      </div>
+    </section>
+
+    <!-- DEVICES -->
+    <section class="view" id="v-devices" hidden>
+      <h1>Devices</h1>
+      <article class="card"><h2>Device monitoring</h2><div id="dev-box" class="table-wrap"></div></article>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="view" id="v-history" hidden>
+      <h1>Historical Data</h1>
+      <div class="filters">
+        <label>Location <select id="h-loc"><option value="">All locations</option></select></label>
+        <label>Level
+          <select id="h-level"><option value="">All levels</option><option>Quiet</option><option>Low</option><option>Moderate</option><option>High</option></select>
+        </label>
+        <label>Time range
+          <select id="h-range"><option value="0">All loaded readings</option><option value="60">Last hour</option><option value="1440">Last 24 hours</option></select>
+        </label>
+        <button class="btn" id="csv">Export to CSV</button>
+      </div>
+      <article class="card"><h2>Busiest times</h2>
+        <p class="muted small">Average Activity Index by hour of day (India time) over the last 7 days. Darker means busier. This fills in as the sensor keeps running.</p>
+        <div class="table-wrap" id="heat-box"></div>
+        <div class="heat-legend"><span>Quieter</span><i></i><span>Busier</span></div>
+      </article>
+      <article class="card"><h2>Readings</h2><p class="muted small" id="h-count"></p><div class="table-wrap"><table>
+        <thead><tr><th>Time</th><th>Location</th><th>Level</th><th>Index</th><th>Peak-to-peak</th><th>RMS</th><th>Wi-Fi (dBm)</th></tr></thead>
+        <tbody id="h-rows"></tbody></table></div></article>
+    </section>
+
+    <!-- TRACKER (team) -->
+    <section class="view" id="v-tracker" hidden>
+      <h1>Action Tracker</h1>
+      <div class="gate card" id="gate-tracker" hidden>
+        <h2>Team sign in</h2>
+        <p class="muted">The Action Tracker is for the Team Fearless team. Enter the team passcode.</p>
+        <div class="row"><input id="pin-tracker" type="password" autocomplete="off" aria-label="Team passcode" placeholder="Team passcode"><button class="btn" id="unlock-tracker">Sign in</button></div>
+        <p class="msg" id="pinmsg-tracker" role="status"></p>
+      </div>
+      <div id="content-tracker" hidden>
+        <p class="msg" id="err-tracker" role="alert"></p>
+        <article class="card"><h2>Log a concern</h2>
+          <p class="muted small">Describe the noise only. Do not include names, phone numbers, email addresses or other personal details.</p>
+          <form id="concern-form" class="form">
+            <label>Location <select id="f-loc" required></select></label>
+            <label>Category <select id="f-cat" required>
+              <option>Traffic</option><option>Construction</option><option>Loudspeaker or event</option><option>School activity</option><option>Other</option></select></label>
+            <label class="wide">What was heard, and when? <textarea id="f-desc" rows="3" maxlength="300" required></textarea></label>
+            <button class="btn" type="submit">Document concern</button>
+          </form>
+        </article>
+        <div id="concerns" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- DISPLAY MODE -->
+    <section class="view" id="v-display" hidden>
+      <div class="board r-none" id="board">
+        <div class="b-tools">
+          <button class="icon-btn" id="fs">Full screen</button>
+          <a class="icon-btn" href="#overview">Exit display mode</a>
+        </div>
+        <img src="assets/fearless-logo.png" alt="Team Fearless logo">
+        <div class="b-room" id="b-room">NoiseMap</div>
+        <div class="b-num" id="b-num" aria-live="polite">–</div>
+        <div class="b-level" id="b-level">Waiting for data</div>
+        <div class="b-meta" id="b-meta">Activity Index (0–100). Raw sensor activity, not decibels.</div>
+        <div id="b-spark"></div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="view" id="v-about" hidden>
+      <h1>About NoiseMap</h1>
+      <article class="card prose">
+        <!-- To show a photo here, save one as assets/sensor.jpg. It is hidden until the file exists. -->
+        <figure class="photo" id="photo">
+          <img src="assets/sensor.jpg" alt="The NoiseMap sensor node: a NodeMCU board with a sound sensor and buzzer"
+               onerror="document.getElementById('photo').hidden = true">
+          <figcaption>The NoiseMap sensor node.</figcaption>
+        </figure>
+        <p>NoiseMap is a Team Fearless project that organises local sound-activity readings and community concerns in one place, so the people living and learning near a noise source can see it and follow up.</p>
+        <h2>How it works</h2>
+        <p>A NodeMCU ESP8266 with an LM393 sound sensor measures sound activity in the room and sends a summary to the cloud every 10 seconds. This website shows it.</p>
+        <h2>Activity Index</h2>
+        <p>The index runs from 0 to 100. Quiet is below 20, Low 20 to 49, Moderate 50 to 74 and High 75 and above. It is based on how much the raw signal varies, not on decibels.</p>
+        <h2>Alerts</h2>
+        <p>If three readings in a row (about 30 seconds) are High, the buzzer sounds and a Staffroom Alert is recorded for the team.</p>
+        <h2>Limitations</h2>
+        <ul>
+          <li>The sensor is uncalibrated. It cannot show decibels or legal compliance.</li>
+          <li>It cannot tell what is making the noise.</li>
+          <li>No audio is recorded. Only summary statistics are stored.</li>
+          <li>It complements, and does not replace, official noise monitoring.</li>
+        </ul>
+        <h2>Privacy</h2>
+        <p>Sensor readings are public. Alerts and the Action Tracker are limited to the team. Concerns should describe the noise only, with no personal details.</p>
+      </article>
+    </section>
+    <footer class="foot">NoiseMap · Team Fearless · NRL Changemakers</footer>
+  </main>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
